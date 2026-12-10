@@ -237,14 +237,14 @@ function show(t){const art=t.album.images[0]?.url||"",artist=t.artists.map(a=>a.
   setTimeout(()=>{$("#thumb").src=art;document.querySelectorAll(".disc").forEach(x=>x.style.backgroundImage=`url("${art}")`);document.querySelectorAll(".disc,#thumb").forEach(x=>x.classList.remove("out"))},half);
   loadNext();
   document.querySelectorAll(".drift").forEach((x,i)=>x.textContent=(([t.name,artist,t.album.name][i]+"   ").repeat(6)));
-  document.title="muzik · "+t.name;if(window.mini)miniSync();
+  document.title="muzik · "+t.name;if(window.pipW)miniSync();
   if(store.get("cover")==="1")coverColors(art);vibe(t)}
 // vibe: Deezer tempo + loudness, eased toward slow spins for mellow songs
 async function vibe(t){const s=await dz("/search/track?limit=1&q="+encodeURIComponent(t.artists[0].name+" "+t.name));
   let bpm=90,gain=-9;const id=s.data?.[0]?.id;if(id){const d=await dz("/track/"+id);if(d.bpm>0)bpm=d.bpm;if(d.gain)gain=d.gain}
   const energy=Math.min(1,Math.max(0,(bpm-70)/90*.5+(gain+14)/10*.5));
   R.setProperty("--spin",(9-energy*6).toFixed(1)+"s");R.setProperty("--drift",(60*16/bpm*8).toFixed(0)+"s");waveSpeed=bpm/60}
-setInterval(()=>{if(dragging)return;const p=playing?Math.min(dur,pos+Date.now()-stamp):pos;$("#bar").value=p/dur*1000;$("#pos").textContent=fmt(p);$("#dur").textContent=fmt(dur);if(window.mini)mini.document.querySelector("i").style.width=p/dur*100+"%";
+setInterval(()=>{if(dragging)return;const p=playing?Math.min(dur,pos+Date.now()-stamp):pos;$("#bar").value=p/dur*1000;$("#pos").textContent=fmt(p);$("#dur").textContent=fmt(dur);if(window.pipW)pipW.document.querySelector("i").style.width=p/dur*100+"%";
   $("#nextup").classList.toggle("on",Date.now()<(window.pv||0)||!!nextT&&(store.get("nuAlways")==="1"||Date.now()<(window.pv||0)||dur-p<(+store.get("nuSec")||15)*1000))},500);
 let nextT=null,ctxUri=null,ctxCache=null,curTrack=null,pc=0;
 async function ctxNext(){if(!ctxUri)return null;
@@ -352,14 +352,14 @@ $("#pick").onclick=()=>$("#file").click();$("#unpick").onclick=()=>{store.set("p
 $("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");
   c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const u=c.toDataURL("image/jpeg",.8);store.set("photo",u);setPhoto(u)};img.src=URL.createObjectURL(f)};
 // ---- Floating disc for computers (Chrome / Edge) ----
-function miniSync(){const m=mini.document;m.querySelector(".disc").style.backgroundImage=$("#disc").style.backgroundImage;m.querySelector(".disc").classList.toggle("playing",playing);m.querySelector("p").textContent=$("#title").textContent+" "+$("#artist").textContent}
+function miniSync(){const m=pipW.document;m.querySelector(".disc").style.backgroundImage=$("#disc").style.backgroundImage;m.querySelector(".disc").classList.toggle("playing",playing);m.querySelector("p").textContent=$("#title").textContent+" "+$("#artist").textContent}
 $("#mini").onclick=async()=>{if(!window.documentPictureInPicture){$("#miniMsg").textContent="Open this site in Chrome or Edge on a computer to use the floating disc.";return}
-  window.mini=await documentPictureInPicture.requestWindow({width:260,height:320});
-  const m=mini.document;[...document.styleSheets].forEach(s=>{try{m.head.append(Object.assign(m.createElement("style"),{textContent:[...s.cssRules].map(r=>r.cssText).join("")}))}catch(e){}});
+  window.pipW=await documentPictureInPicture.requestWindow({width:260,height:320});
+  const m=pipW.document;[...document.styleSheets].forEach(s=>{try{m.head.append(Object.assign(m.createElement("style"),{textContent:[...s.cssRules].map(r=>r.cssText).join("")}))}catch(e){}});
   m.documentElement.setAttribute("style",document.documentElement.getAttribute("style")||"");
   m.body.innerHTML=`<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:linear-gradient(160deg,var(--a),var(--b) 50%,var(--c));font-weight:800;font-style:italic;text-align:center"><div class="disc" style="width:180px;aspect-ratio:1"></div><p></p><span style="width:80%;height:3px;background:rgba(255,255,255,.3)"><i style="display:block;height:100%;background:#fff;width:0"></i></span></div>`;
-  miniSync();mini.addEventListener("pagehide",()=>window.mini=null)};
-setInterval(()=>{if(window.mini)miniSync()},2000);
+  miniSync();pipW.addEventListener("pagehide",()=>window.pipW=null)};
+setInterval(()=>{if(window.pipW)miniSync()},2000);
 // ---- Tabs & start ----
 let lastTab="now";function go(v){if(v!=="pickPl"&&v!=="que")lastTab=v;document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id===v));
   document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-current",x.dataset.v===v));if(v==="que")showQueue()}
