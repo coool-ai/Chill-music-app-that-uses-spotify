@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>now playing.</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,700;0,900;1,800&display=swap" rel="stylesheet">
+<style>
+/* ====== EDIT THESE TWO ====== */
+:root{--name:"my music";}
+</style>
+<script>
+const CLIENT_ID = "PASTE_YOUR_SPOTIFY_CLIENT_ID";
+const APP_NAME  = "my music"; // big faded text behind everything
+</script>
+<style>
+:root{--violet:#6a1b9a;--plum:#3a0d5c;--blue:#1e3fb8;--ink:#fff;--ghost:rgba(10,0,30,.35);
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit;margin:0}
+html,body{height:100%;background:#000;color:var(--ink);font-family:Nunito,"Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden}
+#tv{position:fixed;inset:0;background:linear-gradient(160deg,var(--violet) 0%,var(--plum) 45%,var(--blue) 100%);overflow:hidden}
+#tv::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;animation:roll 7s linear infinite}
+@keyframes roll{to{background-position:0 300px}}
+#ghost{position:absolute;right:-4vw;top:12%;font-weight:900;font-size:min(34vw,260px);line-height:.85;color:var(--ghost);white-space:nowrap;filter:blur(1px)}
+#ghost span{display:block;transform:scaleY(-1);opacity:.7}
+main{position:relative;height:100%;display:flex;flex-direction:column}
+.view{flex:1;overflow-y:auto;display:none;padding:24px 20px 100px}
+.view.on{display:block}
+/* now playing */
+#now.on{display:flex;align-items:center;justify-content:flex-end;position:relative}
+#disc{position:absolute;left:-38vmin;top:50%;width:76vmin;height:76vmin;margin-top:-38vmin;border-radius:50%;
+  background:#222 center/cover;animation:spin 4s linear infinite;animation-play-state:paused;box-shadow:0 0 40px rgba(0,0,0,.5)}
+#disc.playing{animation-play-state:running}
+#disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(255,255,255,.25),transparent 30%,rgba(255,255,255,.15),transparent 60%)}
+#disc::after{content:"";position:absolute;left:35%;top:35%;width:30%;height:30%;border-radius:50%;background:#0a0418;box-shadow:inset 0 0 0 6px rgba(255,255,255,.12)}
+@keyframes spin{to{transform:rotate(360deg)}}
+#card{width:min(58vw,420px);text-shadow:0 2px 8px rgba(0,0,0,.5)}
+#card h1{font-weight:900;font-size:clamp(30px,8vw,56px);letter-spacing:-.02em}
+.row{display:flex;gap:14px;align-items:center;margin-top:10px}
+#thumb{width:34%;aspect-ratio:1;object-fit:cover;background:#333;flex:none}
+#title{font-style:italic;font-weight:800;font-size:clamp(18px,4.6vw,30px)}
+#artist{font-style:italic;font-weight:800;font-size:clamp(15px,3.6vw,24px)}
+#meta{font-style:italic;font-weight:700;font-size:clamp(11px,2.6vw,16px);opacity:.85}
+#ctl{display:flex;gap:18px;margin-top:18px}
+button{font:inherit;color:inherit;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:10px 16px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* lists */
+h2{font-weight:900;font-size:32px;margin-bottom:14px}
+.item{display:flex;gap:12px;align-items:center;padding:8px;border-radius:6px;cursor:pointer}
+.item:hover{background:rgba(255,255,255,.1)}
+.item img{width:52px;height:52px;object-fit:cover;background:#333}
+.item b{display:block;font-style:italic}
+.item small{opacity:.75}
+input{font:inherit;width:100%;padding:12px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#fff;margin-bottom:10px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.55))}
+nav button[aria-current="true"]{background:#fff;color:var(--plum)}
+#login{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+.msg{opacity:.8;margin:10px 0}
+@media (prefers-reduced-motion:reduce){#disc,#tv::after{animation:none}}
+</style>
+</head>
+<body>
+<div id="tv"><div id="ghost"></div></div>
+<main>
+  <section id="now" class="view on">
+    <div id="disc"></div>
+    <div id="card">
+      <h1>now playing.</h1>
+      <div class="row">
+        <img id="thumb" alt="">
+        <div><div id="title">Nothing yet</div><div id="artist">Play something on Spotify</div><div id="meta"></div></div>
+      </div>
+      <div id="ctl"><button id="prev" aria-label="Previous">⏮</button><button id="pp" aria-label="Play or pause">⏯</button><button id="next" aria-label="Next">⏭</button></div>
+    </div>
+  </section>
+  <section id="lib" class="view"><h2>Your music</h2><div id="libList"></div></section>
+  <section id="sim" class="view">
+    <h2>Find similar</h2>
+    <input id="q" placeholder="Song name, then press Enter">
+    <input id="lfm" placeholder="Last.fm API key (saved on this device)">
+    <div id="simList"></div>
+  </section>
+</main>
+<nav><button data-v="now" aria-current="true">Now</button><button data-v="lib">Music</button><button data-v="sim">Similar</button></nav>
+<div id="login"><h1>now playing.</h1><p>Connect your Spotify account to load your music.</p><button id="go">Connect Spotify</button></div>
+<script>
+const $=s=>document.querySelector(s), REDIRECT=location.origin+location.pathname;
+const SCOPES="playlist-read-private user-library-read user-read-playback-state user-read-currently-playing user-modify-playback-state";
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+$("#ghost").innerHTML=APP_NAME+"<span>"+APP_NAME+"</span>";
+
+// ---------- Spotify login (PKCE) ----------
+const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>("0"+b.toString(16)).slice(-2)).join("");
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function login(){
+  const v=rand(48); store.set("verifier",v);
+  const ch=b64(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
+  location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:CLIENT_ID,response_type:"code",redirect_uri:REDIRECT,scope:SCOPES,code_challenge_method:"S256",code_challenge:ch});
+}
+async function token(body){
+  const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:CLIENT_ID,...body})});
+  const j=await r.json(); if(!j.access_token) throw j;
+  store.set("at",j.access_token); store.set("exp",Date.now()+j.expires_in*1000-60000);
+  if(j.refresh_token) store.set("rt",j.refresh_token);
+}
+async function at(){
+  if(Date.now()>+store.get("exp")&&store.get("rt")) await token({grant_type:"refresh_token",refresh_token:store.get("rt")});
+  return store.get("at");
+}
+async function sp(path,opt={}){
+  const r=await fetch("https://api.spotify.com/v1"+path,{...opt,headers:{Authorization:"Bearer "+await at(),"Content-Type":"application/json"}});
+  if(r.status===204) return null;
+  if(r.status===401){$("#login").style.display="flex";throw "auth";}
+  return r.json();
+}
+
+// ---------- Now playing ----------
+let playing=false;
+async function poll(){
+  try{
+    const d=await sp("/me/player/currently-playing");
+    if(d&&d.item){
+      const t=d.item, art=t.album.images[0]?.url||"";
+      playing=d.is_playing;
+      $("#title").textContent=t.name;
+      $("#artist").textContent="- "+t.artists.map(a=>a.name).join(", ");
+      $("#meta").textContent="- "+t.album.name+"  "+(t.album.release_date||"").slice(0,4);
+      $("#thumb").src=art; $("#disc").style.backgroundImage=`url("${art}")`;
+      $("#disc").classList.toggle("playing",playing);
+      document.title=t.name+" - "+t.artists[0].name;
+    }
+  }catch(e){}
+}
+const play=body=>sp("/me/player/play",{method:"PUT",body:JSON.stringify(body)}).then(()=>setTimeout(poll,800)).catch(()=>alertBox("Open Spotify on a device first (Premium is needed to control playback)."));
+const alertBox=m=>{$("#title").textContent=m};
+$("#pp").onclick=()=>sp("/me/player/"+(playing?"pause":"play"),{method:"PUT"}).then(()=>setTimeout(poll,500));
+$("#next").onclick=()=>sp("/me/player/next",{method:"POST"}).then(()=>setTimeout(poll,800));
+$("#prev").onclick=()=>sp("/me/player/previous",{method:"POST"}).then(()=>setTimeout(poll,800));
+
+// ---------- Library ----------
+const row=(img,a,b,fn)=>{const d=document.createElement("div");d.className="item";d.tabIndex=0;d.innerHTML=`<img src="${img||""}" alt=""><div><b></b><small></small></div>`;d.querySelector("b").textContent=a;d.querySelector("small").textContent=b;d.onclick=fn;return d};
+async function loadPlaylists(){
+  const L=$("#libList"); L.innerHTML="";
+  L.append(row("","Liked songs","Your saved tracks",()=>openTracks("/me/tracks?limit=50","Liked songs")));
+  const p=await sp("/me/playlists?limit=50");
+  p.items.filter(Boolean).forEach(pl=>L.append(row(pl.images?.[0]?.url,pl.name,(pl.tracks?.total??"")+" songs",()=>openTracks(`/playlists/${pl.id}/tracks?limit=100`,pl.name,pl.uri))));
+}
+async function openTracks(path,name,ctx){
+  const L=$("#libList"); L.innerHTML="<p class='msg'>Loading…</p>";
+  const d=await sp(path); L.innerHTML="";
+  L.append(row("","← Back","All playlists",loadPlaylists));
+  d.items.map(i=>i.track).filter(Boolean).forEach(t=>L.append(row(t.album?.images?.[2]?.url,t.name,t.artists.map(a=>a.name).join(", "),
+    ()=>play(ctx?{context_uri:ctx,offset:{uri:t.uri}}:{uris:[t.uri]}))));
+}
+
+// ---------- Similar songs (Last.fm) ----------
+$("#lfm").value=store.get("lfm")||"";
+$("#lfm").onchange=e=>store.set("lfm",e.target.value.trim());
+$("#q").onkeydown=async e=>{
+  if(e.key!=="Enter") return;
+  const L=$("#simList"), key=store.get("lfm");
+  if(!key){L.innerHTML="<p class='msg'>Add your Last.fm API key above first.</p>";return}
+  L.innerHTML="<p class='msg'>Searching…</p>";
+  const s=await sp("/search?type=track&limit=1&q="+encodeURIComponent(e.target.value));
+  const seed=s.tracks.items[0];
+  if(!seed){L.innerHTML="<p class='msg'>No song found. Try adding the artist name.</p>";return}
+  const u=`https://ws.audioscrobbler.com/2.0/?method=track.getsimilar&format=json&limit=20&autocorrect=1&api_key=${key}&artist=${encodeURIComponent(seed.artists[0].name)}&track=${encodeURIComponent(seed.name)}`;
+  const sim=(await (await fetch(u)).json()).similartracks?.track||[];
+  L.innerHTML=`<p class='msg'>Similar to ${seed.name.replace(/</g,"")} - ${seed.artists[0].name.replace(/</g,"")}</p>`;
+  if(!sim.length){L.innerHTML+="<p class='msg'>Last.fm has no matches for this one. Try a more popular track.</p>";return}
+  for(const t of sim){
+    const r=await sp("/search?type=track&limit=1&q="+encodeURIComponent(`track:${t.name} artist:${t.artist.name}`));
+    const hit=r.tracks.items[0]; if(!hit) continue;
+    L.append(row(hit.album.images[2]?.url,hit.name,hit.artists.map(a=>a.name).join(", "),()=>play({uris:[hit.uri]})));
+  }
+};
+
+// ---------- Tabs & start ----------
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===b.dataset.v));
+  document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-current",x===b));
+});
+$("#go").onclick=login;
+(async()=>{
+  const code=new URLSearchParams(location.search).get("code");
+  if(code){await token({grant_type:"authorization_code",code,redirect_uri:REDIRECT,code_verifier:store.get("verifier")});history.replaceState(null,"",REDIRECT)}
+  if(!store.get("at")){$("#login").style.display="flex";return}
+  poll(); setInterval(poll,4000); loadPlaylists().catch(()=>{});
+})();
+</script>
+</body>
+</html>
