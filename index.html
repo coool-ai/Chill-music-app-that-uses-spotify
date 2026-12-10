@@ -172,7 +172,7 @@ nav button[aria-current="true"]{background:#fff;color:var(--b)}
 <button id="tabBtn" class="disc" aria-label="Open tabs"></button><nav id="menu" class="blur" data-style="strip"><div class="items"><button data-v="now" style="--i:0;--a:0deg" aria-current="true">Now</button><button data-v="lib" style="--i:1;--a:18deg">Music</button><button data-v="disc2" style="--i:2;--a:36deg">Discover</button><button data-v="sim" style="--i:3;--a:54deg">Similar</button><button data-v="que" style="--i:4;--a:72deg">Queue</button><button data-v="set" style="--i:5;--a:90deg">Style</button></div></nav>
 <div id="login"><h1>muzik</h1><p>Connect your Spotify account to load your music.</p><button id="go">Connect Spotify</button></div>
 <script>
-const $=s=>document.querySelector(s),R=document.documentElement.style,REDIRECT=location.origin+location.pathname;
+const $=s=>document.querySelector(s),menu=document.querySelector("#menu"),R=document.documentElement.style,REDIRECT=location.origin+location.pathname;
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
 const SCOPES="playlist-modify-private playlist-modify-public user-read-recently-played playlist-read-private playlist-read-collaborative user-library-read user-read-playback-state user-read-currently-playing user-modify-playback-state";
 // ---- Spotify login ----
@@ -321,7 +321,7 @@ setInterval(()=>{if(window.mini)miniSync()},2000);
 // ---- Tabs & start ----
 let lastTab="now";function go(v){if(v!=="pickPl"&&v!=="que")lastTab=v;document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id===v));
   document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-current",x.dataset.v===v));if(v==="que")showQueue()}
-const menu=$("#menu"),tog=o=>menu.classList.toggle("open",o);
+const tog=o=>menu.classList.toggle("open",o);
 $("#tabBtn").onclick=()=>tog(!menu.classList.contains("open"));
 menu.onclick=e=>{if(e.target===menu||e.target.classList.contains("items"))tog(false)};
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{go(b.dataset.v);tog(false)});
