@@ -171,7 +171,6 @@ nav button[aria-current="true"]{background:#fff;color:var(--b)}
     <h1>now playing.</h1>
     <div class="row"><img id="thumb" alt=""><div><div id="title">Nothing yet</div><div id="artist">Play something on Spotify</div><div id="meta"></div></div></div>
     <div id="seek"><span id="pos">0:00</span><input type="range" id="bar" min="0" max="1000" value="0" aria-label="Song position"><span id="dur">0:00</span></div>
-    <div id="nextup"><small>next up</small><div class="row"><img alt=""><div><b></b><span></span></div></div></div>
     <div id="ctl"><button id="prev" aria-label="Previous">⏮︎</button><button id="pp" aria-label="Play or pause">⏯︎</button><button id="next" aria-label="Next">⏭︎</button><button id="qbtn" aria-label="Queue">☰</button></div>
   </div>
 </section>
@@ -199,7 +198,7 @@ nav button[aria-current="true"]{background:#fff;color:var(--b)}
   <p class="msg" id="miniMsg"></p>
 </section>
 </main>
-<div id="tv"></div><div id="toast" role="status"></div>
+<div id="tv"></div><div id="nextup"><small>next up</small><div class="row"><img alt=""><div><b></b><span></span></div></div></div><div id="toast" role="status"></div>
 <button id="tabBtn" class="disc" aria-label="Open tabs"></button><nav id="menu" class="blur" data-style="strip"><div class="items"><button data-v="now" style="--i:0;--a:0deg" aria-current="true">Now</button><button data-v="lib" style="--i:1;--a:18deg">Music</button><button data-v="disc2" style="--i:2;--a:36deg">Discover</button><button data-v="sim" style="--i:3;--a:54deg">Similar</button><button data-v="que" style="--i:4;--a:72deg">Queue</button><button data-v="set" style="--i:5;--a:90deg">Style</button></div></nav>
 <div id="login"><h1>muzik</h1><p>Connect your Spotify account to load your music.</p><button id="go">Connect Spotify</button></div>
 <script>
@@ -246,7 +245,7 @@ async function vibe(t){const s=await dz("/search/track?limit=1&q="+encodeURIComp
   const energy=Math.min(1,Math.max(0,(bpm-70)/90*.5+(gain+14)/10*.5));
   R.setProperty("--spin",(9-energy*6).toFixed(1)+"s");R.setProperty("--drift",(60*16/bpm*8).toFixed(0)+"s");waveSpeed=bpm/60}
 setInterval(()=>{if(dragging)return;const p=playing?Math.min(dur,pos+Date.now()-stamp):pos;$("#bar").value=p/dur*1000;$("#pos").textContent=fmt(p);$("#dur").textContent=fmt(dur);if(window.mini)mini.document.querySelector("i").style.width=p/dur*100+"%";
-  $("#nextup").classList.toggle("on",!!nextT&&(store.get("nuAlways")==="1"||Date.now()<(window.pv||0)||dur-p<(+store.get("nuSec")||15)*1000))},500);
+  $("#nextup").classList.toggle("on",Date.now()<(window.pv||0)||!!nextT&&(store.get("nuAlways")==="1"||Date.now()<(window.pv||0)||dur-p<(+store.get("nuSec")||15)*1000))},500);
 let nextT=null,ctxUri=null,ctxCache=null,curTrack=null,pc=0;
 async function ctxNext(){if(!ctxUri)return null;
   if(ctxCache?.uri!==ctxUri){const p=ctxUri.endsWith(":collection")?"/me/tracks?limit=50":ctxUri.startsWith("spotify:playlist:")?`/playlists/${ctxUri.split(":")[2]}/items?limit=50`:ctxUri.startsWith("spotify:album:")?`/albums/${ctxUri.split(":")[2]}/tracks?limit=50`:null;
@@ -335,7 +334,8 @@ const fd=v=>{R.setProperty("--fade",v/10+"s");store.set("fade",v)};$("#oFade").v
 $("#recon").onclick=login;
 const nus=v=>{$("#nextup").dataset.s=v;store.set("nuS",v)};$("#oNuS").value=store.get("nuS")||"fade";nus($("#oNuS").value);
 const nut=v=>{$("#nextup").dataset.t=v;store.set("nuT",v)};$("#oNuT").value=store.get("nuT")||"";nut($("#oNuT").value);
-const preview=()=>{window.pv=Date.now()+4500};
+const preview=()=>{window.pv=Date.now()+4500;if(!nextT){const n=$("#nextup");n.querySelector("img").src=$("#thumb").src||"";
+  n.querySelector("b").textContent="Preview";n.querySelector("span").textContent="Spotify hasn't shared the next song yet";loadNext()}};
 $("#oNuT").onchange=e=>{nut(e.target.value);preview()};
 $("#oNuS").onchange=e=>{nus(e.target.value);preview()};
 $("#oViz").value=store.get("viz")||"line";$("#oViz").onchange=e=>store.set("viz",e.target.value);
